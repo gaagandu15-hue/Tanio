@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tanim AI</title>
+    
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+    <link rel="shortcut icon" href="favicon.ico">
+
+    <link rel="manifest" href="site.webmanifest">
+    
+    <meta name="theme-color" content="#050505">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Tanim AI">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Noto+Sans+Bengali:wght@300;400;600&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "@google/generative-ai": "https://esm.run/@google/generative-ai"
+        }
+      }
+    </script>
+
+    <style>
+        :root {
+            --glass-bg: rgba(10, 10, 12, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --glass-highlight: rgba(255, 255, 255, 0.2);
+            --text-main: #ffffff;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #050505;
+            color: var(--text-main);
+            font-family: 'Inter', 'Noto Sans Bengali', sans-serif;
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Background Animation --- */
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: -1;
+            opacity: 0.3;
+            animation: float 15s infinite ease-in-out;
+            pointer-events: none;
+        }
+        .orb-1 { top: 10%; left: 10%; width: 300px; height: 300px; background: rgba(30, 30, 30, 0.5); animation-delay: 0s; }
+        .orb-2 { bottom: 20%; right: 10%; width: 400px; height: 400px; background: rgba(50, 50, 50, 0.5); animation-delay: -5s; }
+        .orb-3 { top: 40%; left: 40%; width: 200px; height: 200px; background: rgba(255, 255, 255, 0.05); animation-delay: -10s; }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -50px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+
+        /* --- POSTER OVERLAY STYLES --- */
+        .poster-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7); 
+            backdrop-filter: blur(5px); 
+            z-index: 9999; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .poster-box {
+            position: relative;
+            max-width: 95%;
+            max-height: 90%;
+            width: auto;
+            padding: 5px; 
+            border-radius: 15px;
+            background: rgba(15, 15, 15, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 60px 20px rgba(255, 255, 255, 0.1);
+            animation: zoomIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .poster-image {
+            display: block;
+            max-width: 100%;
+            max-height: 80vh;
+            border-radius: 10px;
+            object-fit: contain;
+            background: rgba(0,0,0,0.2);
+        }
+
+        .poster-close {
+            position: absolute;
+            top: -15px;
+            right: -15px;
+            width: 35px;
+            height: 35px;
+            background: #000000; 
+            color: white;
+            border: 2px solid white; 
+            border-radius: 50%;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.6);
+            transition: transform 0.2s;
+            z-index: 10000;
+        }
+        .poster-close:hover { transform: scale(1.1); }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes zoomIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* --- Header --- */
+        .header-container {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            pointer-events: none;
+        }
+
+        .header-box {
+            background: rgba(10, 10, 10, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px 25px;
+            border-radius: 50px;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 0 30px 5px rgba(255, 255, 255, 0.15);
+            animation: sunPulse 4s infinite ease-in-out;
+            min-width: 120px;
+            text-align: center;
+            pointer-events: auto;
+        }
+
+        @keyframes sunPulse {
+            0%, 100% { box-shadow: 0 0 20px 2px rgba(255, 255, 255, 0.1); }
+            50% { box-shadow: 0 0 35px 5px rgba(255, 255, 255, 0.25); }
+        }
+
+        .header-text {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: white;
+            white-space: pre; 
+        }
+        
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 18px;
+            background-color: white;
+            animation: blink 0.8s step-end infinite;
+            vertical-align: middle;
+            margin-left: 2px;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* --- Language Toggle --- */
+        .lang-toggle {
+            position: absolute;
+            top: 25px;
+            right: 20px;
+            z-index: 51;
+            background: rgba(20, 20, 20, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: 0.3s;
+            backdrop-filter: blur(10px);
+        }
+        .lang-toggle:hover { background: rgba(255,255,255,0.15); }
+
+        /* --- Chat Layout --- */
+        .app-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-top: 100px;
+            padding-bottom: 140px;
+            padding-left: 15px;
+            padding-right: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px; 
+            scroll-behavior: smooth;
+            width: 100%;
+        }
+
+        .message-row { display: flex; width: 100%; }
+        .user-row { justify-content: flex-end; }
+        .ai-row { justify-content: flex-start; }
+
+        .bubble {
+            padding: 18px 22px;
+            border-radius: 20px;
+            position: relative;
+            line-height: 1.7; 
+            font-size: 1rem;
+            word-wrap: break-word;
+            max-width: 85%;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+        }
+
+        @media (min-width: 1024px) { .bubble { max-width: 65%; } }
+
+        .user-bubble {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(15px);
+            border-bottom-right-radius: 2px;
+            margin-right: 5px;
+        }
+
+        .ai-bubble {
+            background: rgba(15, 15, 15, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(15px);
+            border-bottom-left-radius: 2px;
+            padding-bottom: 40px;
+            margin-left: 5px; 
+        }
+
+        .thinking-bubble {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #aaa;
+            font-style: italic;
+            font-size: 0.9rem;
+            padding: 12px 20px;
+            background: rgba(10, 10, 10, 0.8);
+            border-radius: 50px;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .thinking-icon {
+            animation: spin 1s linear infinite;
+            font-size: 1rem;
+            color: white;
+        }
+
+        .audio-btn {
+            position: absolute;
+            bottom: 8px;
+            right: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #ccc;
+            cursor: pointer;
+            transition: all 0.3s;
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .audio-btn:hover { 
+            background: rgba(255,255,255,0.2);
+            color: white; 
+            border-color: white;
+        }
+        .audio-active {
+            background: rgba(255, 255, 255, 0.2) !important;
+            color: white !important;
+            border-color: white !important;
+            animation: pulseAudio 1.5s infinite;
+        }
+        @keyframes pulseAudio {
+            0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.4); }
+            70% { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+        }
+
+        .btn-loader {
+            border: 2px solid rgba(255,255,255,0.2);
+            border-top: 2px solid white;
+            border-radius: 50%;
+            width: 14px;
+            height: 14px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* --- Input Area --- */
+        .input-container {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 96%;
+            max-width: 850px;
+            z-index: 40;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+        }
+
+        .input-box {
+            width: 100%;
+            background: rgba(10, 10, 12, 0.9); 
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 30px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.8);
+            transition: height 0.1s ease;
+        }
+
+        .text-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1.1rem; 
+            padding: 5px 10px;
+            outline: none;
+            font-family: inherit;
+            min-height: 40px;
+            max-height: 200px;
+            resize: none;
+            overflow-y: auto;
+            line-height: 1.5;
+        }
+        .text-input::placeholder { color: #777; }
+
+        .input-tools {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding: 0 5px;
+        }
+
+        .tools-left, .tools-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255,255,255,0.05);
+            color: #ccc;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 1.1rem;
+        }
+        .icon-btn:hover { background: rgba(255,255,255,0.15); color: white; }
+        
+        .mic-listening {
+            background: rgba(255, 0, 0, 0.2) !important;
+            color: #ff4444 !important;
+            border-color: rgba(255, 0, 0, 0.4);
+            animation: pulseMic 1.5s infinite;
+        }
+        @keyframes pulseMic {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .search-btn { transition: all 0.3s ease; }
+        .search-active {
+            color: #ffd700 !important;
+            background: rgba(255, 215, 0, 0.15) !important; 
+            border: 1px solid rgba(255, 215, 0, 0.5) !important;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.6), 0 0 30px rgba(255, 215, 0, 0.3) !important; 
+            animation: goldenPulse 2s infinite;
+        }
+
+        @keyframes goldenPulse {
+            0% { box-shadow: 0 0 5px rgba(255, 215, 0, 0.4); }
+            50% { box-shadow: 0 0 20px rgba(255, 215, 0, 0.8), 0 0 40px rgba(255, 215, 0, 0.4); }
+            100% { box-shadow: 0 0 5px rgba(255, 215, 0, 0.4); }
+        }
+
+        .send-btn {
+            background: white;
+            color: black;
+            border: none;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+            flex-shrink: 0;
+            box-shadow: 0 2px 10px rgba(255,255,255,0.1);
+            font-size: 1.1rem;
+        }
+        .send-btn:hover { transform: scale(1.05); }
+
+        /* --- Image Preview --- */
+        .image-preview {
+            position: relative;
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px; 
+            animation: fadeIn 0.3s ease;
+            padding-left: 10px;
+        }
+        .preview-thumb {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 10px; 
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .preview-close {
+            position: absolute;
+            top: -5px;
+            left: 50px;
+            width: 20px;
+            height: 20px;
+            background: #000000; 
+            color: white;
+            border-radius: 50%;
+            border: 1px solid white;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+        .preview-close:hover { transform: scale(1.2); }
+
+        /* --- Voice Modal --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        .modal-box {
+            background: rgba(20, 20, 20, 0.95);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-top: 1px solid rgba(255,255,255,0.4);
+            padding: 30px;
+            border-radius: 25px;
+            width: 90%;
+            max-width: 320px;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(0,0,0,0.8);
+        }
+        .modal-title { margin-bottom: 25px; font-weight: 600;
+            font-size: 1.2rem; color: white; }
+        .voice-options { display: flex; gap: 15px; justify-content: center; }
+        .voice-btn {
+            flex: 1;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 15px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: 0.3s;
+            font-weight: 500;
+        }
+        .voice-btn:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.4); transform: translateY(-2px); }
+
+    </style>
+</head>
+<body>
+
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+
+    <div class="poster-overlay" id="posterOverlay">
+        <div class="poster-box">
+            <button class="poster-close" onclick="closePoster()">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <img 
+                src="https://dl.apexgram.ir/14499/photo-2025-11-25_17-58-40.jpg?hash=656c51" 
+                alt="Welcome Poster" 
+                class="poster-image"
+                onerror="this.onerror=null; this.src='https://placehold.co/600x400/000/FFF?text=Image+Load+Failed'; this.style.border='2px solid red';"
+            >
+        </div>
+    </div>
+
+    <div class="header-container">
+        <div class="header-box">
+            <span class="header-text" id="typewriter"></span><span class="cursor"></span>
+        </div>
+    </div>
+
+    <button class="lang-toggle" id="langBtn" onclick="toggleLanguage()">English</button>
+    
+    <div class="app-container">
+        <div class="chat-area" id="chatArea"></div>
+
+        <div class="input-container">
+            <div class="input-box">
+                <div id="imagePreviewContainer" class="image-preview" style="display: none;">
+                    <img id="imagePreview" src="" alt="Preview" class="preview-thumb">
+                    <button class="preview-close" onclick="removeAttachedImage()">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <textarea 
+                    id="userInput" 
+                    class="text-input" 
+                    placeholder="এখানে লিখুন..." 
+                    rows="1"
+                    oninput="autoResize(this)"
+                    onkeydown="handleEnter(event)"
+                ></textarea>
+
+                <div class="input-tools">
+                    <div class="tools-left">
+                        <input type="file" id="imageInput" accept="image/*" style="visibility: hidden; position: absolute; width: 0; height: 0;" onchange="handleImageSelect(this)">
+                        
+                        <button class="icon-btn" onclick="triggerImageUpload()">
+                            <i class="fa-regular fa-image"></i>
+                        </button>
+                        
+                        <button class="icon-btn search-btn" id="searchBtn" onclick="toggleSearchMode()" title="Search Web">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </button>
+                    </div>
+
+                    <div class="tools-right">
+                        <button class="icon-btn" id="micBtn" onclick="toggleMic()">
+                            <i class="fa-solid fa-microphone"></i>
+                        </button>
+                        
+                        <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="voiceModal" onclick="closeModal(event)">
+        <div class="modal-box">
+            <h3 class="modal-title" id="voiceTitle">Select Voice</h3>
+            <div class="voice-options">
+                <button class="voice-btn" onclick="playTTS('male')">Male</button>
+                <button class="voice-btn" onclick="playTTS('female')">Female</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { GoogleGenerativeAI } from "@google/generative-ai";
+        const apiKey = "AIzaSyCkZklNnrXcsWK1cJtLQvybDHiya0bqa0A"; 
+        let genAI = null;
+        let model = null;
+        
+        let currentLang = 'bn'; 
+        let isSearchMode = false;
+        let currentTextToRead = "";
+        let currentAudioButton = null;
+        let synthesisInstance = window.speechSynthesis;
+        let currentAudioSource = null; 
+        let audioContext = null;
+        let currentAttachedFile = null; 
+        let recognition = null;
+        let isListening = false;
+        let chatHistory = [];
+        // DEFINE DOM ELEMENTS GLOBALLY
+        const chatArea = document.getElementById('chatArea');
+        const userInput = document.getElementById('userInput');
+        const typeWriterEl = document.getElementById('typewriter');
+        const searchBtn = document.getElementById('searchBtn');
+        const voiceModal = document.getElementById('voiceModal');
+        const sendBtn = document.getElementById('sendBtn');
+        const posterOverlay = document.getElementById('posterOverlay');
+        const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const imageInput = document.getElementById('imageInput');
+        const micBtn = document.getElementById('micBtn');
+        
+        // --- Service Worker Registration Only (For PWA Cache if needed) ---
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                self.addEventListener('install', (e) => { console.log('SW Installed'); self.skipWaiting(); });
+                self.addEventListener('activate', (e) => { console.log('SW Activated'); return self.clients.claim(); });
+                self.addEventListener('fetch', (e) => { e.respondWith(fetch(e.request)); });
+            `;
+            const blobSW = new Blob([swCode], {type: 'application/javascript'});
+            const swURL = URL.createObjectURL(blobSW);
+            navigator.serviceWorker.register(swURL)
+                .then(reg => console.log('SW Registered'))
+                .catch(err => console.log('SW Error:', err));
+        }
+
+        // --- APP FUNCTIONS ---
+
+        // ATTACH FUNCTIONS TO WINDOW IMMEDIATELY
+        window.closePoster = function() {
+            posterOverlay.style.transition = 'opacity 0.3s ease';
+            posterOverlay.style.opacity = '0';
+            setTimeout(() => { posterOverlay.style.display = 'none'; }, 300);
+        };
+        window.autoResize = function(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = textarea.scrollHeight + 'px';
+        };
+
+        window.toggleMic = function() {
+            if (!recognition) return;
+            if (isListening) stopMic(); else startMic();
+        };
+
+        function startMic() {
+            isListening = true;
+            recognition.lang = currentLang === 'bn' ? 'bn-BD' : 'en-US';
+            recognition.start();
+            micBtn.classList.add('mic-listening');
+        }
+
+        function stopMic() {
+            isListening = false;
+            recognition.stop();
+            micBtn.classList.remove('mic-listening');
+        }
+
+        window.toggleLanguage = function() {
+            const btn = document.getElementById('langBtn');
+            const placeholder = currentLang === 'bn' ? "Type a message..." : "এখানে লিখুন...";
+            const initMsgBubble = document.getElementById('init-msg')?.querySelector('.bubble-content');
+            if (currentLang === 'bn') {
+                currentLang = 'en';
+                btn.textContent = 'বাংলা';
+                userInput.placeholder = placeholder;
+                document.getElementById('voiceTitle').innerText = "Select Voice";
+                document.querySelectorAll('.voice-btn')[0].innerText = "Male";
+                document.querySelectorAll('.voice-btn')[1].innerText = "Female";
+                if(initMsgBubble) initMsgBubble.innerHTML = "Assalamu Alaikum, I am Tanim AI. How can I help you?";
+            } else {
+                currentLang = 'bn';
+                btn.textContent = 'English';
+                userInput.placeholder = placeholder;
+                document.getElementById('voiceTitle').innerText = "কণ্ঠস্বর নির্বাচন করুন";
+                document.querySelectorAll('.voice-btn')[0].innerText = "পুরুষ";
+                document.querySelectorAll('.voice-btn')[1].innerText = "মহিলা";
+                if(initMsgBubble) initMsgBubble.innerHTML = "আসসালামু আলাইকুম, আমি তানিম এআই। আমি আপনাকে কীভাবে সাহায্য করতে পারি?";
+            }
+        };
+
+        window.toggleSearchMode = function() {
+            isSearchMode = !isSearchMode;
+            if (isSearchMode) { searchBtn.classList.add('search-active'); } 
+            else { searchBtn.classList.remove('search-active'); }
+        };
+
+        window.handleEnter = function(e) { 
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                window.sendMessage(); 
+            }
+        };
+        window.triggerImageUpload = function() {
+            const input = document.getElementById('imageInput');
+            if(input) input.click();
+        };
+
+        window.handleImageSelect = function(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentAttachedFile = e.target.result;
+                    imagePreview.src = currentAttachedFile;
+                    imagePreviewContainer.style.display = 'flex';
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+        window.removeAttachedImage = function() {
+            currentAttachedFile = null;
+            imagePreviewContainer.style.display = 'none';
+            imagePreview.src = '';
+            document.getElementById('imageInput').value = ''; 
+        };
+        window.openVoiceModal = function(text, btnElement) {
+            if (currentAudioButton === btnElement && audioContext && audioContext.state === 'running') {
+                audioContext.suspend();
+                btnElement.innerHTML = '<i class="fa-solid fa-play"></i>'; 
+                return;
+            } else if (currentAudioButton === btnElement && audioContext && audioContext.state === 'suspended') {
+                audioContext.resume();
+                btnElement.innerHTML = '<i class="fa-solid fa-pause"></i>'; 
+                return;
+            }
+            const tempDiv = document.createElement("div");
+            tempDiv.innerHTML = marked.parse(text);
+            currentTextToRead = tempDiv.innerText;
+            currentAudioButton = btnElement;
+            voiceModal.style.display = 'flex';
+        };
+        window.closeModal = function(e) {
+            if (e.target === voiceModal) { voiceModal.style.display = 'none'; }
+        };
+
+        // Helper Functions
+        function addMessage(role, text, id = null, imageSrc = null) {
+            const row = document.createElement('div');
+            row.className = `message-row ${role === 'user' ? 'user-row' : 'ai-row'}`;
+            if(id) row.id = id;
+            
+            const bubble = document.createElement('div');
+            bubble.className = `bubble ${role === 'user' ? 'user-bubble' : 'ai-bubble'}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'bubble-content';
+            if (imageSrc) {
+                const img = document.createElement('img');
+                img.src = imageSrc;
+                img.style.maxWidth = '200px';
+                img.style.borderRadius = '10px';
+                img.style.marginBottom = '10px';
+                img.style.display = 'block';
+                bubble.appendChild(img);
+            }
+
+            if (role === 'ai') {
+                contentDiv.innerHTML = marked.parse(text);
+                bubble.appendChild(contentDiv);
+                if(window.MathJax) { MathJax.typesetPromise([bubble]).catch((err) => console.log(err)); }
+                const audioBtn = document.createElement('button');
+                audioBtn.className = 'audio-btn';
+                audioBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+                audioBtn.onclick = function() { window.openVoiceModal(text, this); };
+                bubble.appendChild(audioBtn);
+            } else {
+                contentDiv.textContent = text;
+                bubble.appendChild(contentDiv);
+            }
+            row.appendChild(bubble);
+            chatArea.appendChild(row);
+            if (role === 'ai') {
+                setTimeout(() => {
+                    const topPos = row.offsetTop;
+                    chatArea.scrollTo({ top: topPos - 120, behavior: 'smooth' });
+                }, 50);
+            }
+        }
+
+        function addLoadingBubble() {
+            const id = 'loading-' + Date.now();
+            const row = document.createElement('div');
+            row.className = 'message-row ai-row';
+            row.id = id;
+            const bubble = document.createElement('div');
+            bubble.className = 'thinking-bubble';
+            bubble.innerHTML = '<i class="fa-solid fa-spinner thinking-icon"></i> Thinking...';
+            row.appendChild(bubble);
+            chatArea.appendChild(row);
+            chatArea.scrollTo({ top: chatArea.scrollHeight, behavior: 'smooth' });
+            return id;
+        }
+
+        function removeLoadingBubble(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        function stopAudio() {
+            if (currentAudioSource) { try { currentAudioSource.stop(); } catch(e){} currentAudioSource = null; }
+            if(audioContext) audioContext.close();
+            audioContext = null;
+            if (currentAudioButton) {
+                currentAudioButton.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+                currentAudioButton.classList.remove('audio-active');
+                currentAudioButton = null;
+            }
+        }
+
+        async function playAudioData(base64String) {
+            const binaryString = atob(base64String);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) { bytes[i] = binaryString.charCodeAt(i); }
+            const int16Data = new Int16Array(bytes.buffer);
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const sampleRate = 24000; 
+            const audioBuffer = audioContext.createBuffer(1, int16Data.length, sampleRate);
+            const channelData = audioBuffer.getChannelData(0);
+            for (let i = 0; i < int16Data.length; i++) { channelData[i] = int16Data[i] / 32768.0; }
+            const source = audioContext.createBufferSource();
+            source.buffer = audioBuffer;
+            source.connect(audioContext.destination);
+            source.start();
+            currentAudioSource = source;
+            return new Promise((resolve) => { 
+                source.onended = () => {
+                    if (currentAudioButton) {
+                        currentAudioButton.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+                        currentAudioButton.classList.remove('audio-active');
+                        currentAudioButton = null;
+                    }
+                    resolve(); 
+                }; 
+            });
+        }
+
+        window.playTTS = async function(gender) {
+            voiceModal.style.display = 'none';
+            const btnToPlay = currentAudioButton;
+            stopAudio(); 
+            currentAudioButton = btnToPlay;
+            if(currentAudioButton) {
+                currentAudioButton.innerHTML = '<div class="btn-loader"></div>';
+                currentAudioButton.classList.add('audio-active');
+            }
+            const voiceName = gender === 'female' ? 'Kore' : 'Fenrir';
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: currentTextToRead }] }],
+                        generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName } } } }
+                    })
+                });
+                if (!response.ok) throw new Error('TTS API Failed');
+                const data = await response.json();
+                const audioData = data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+                if (audioData) {
+                    if(currentAudioButton) currentAudioButton.innerHTML = '<i class="fa-solid fa-pause"></i>';
+                    await playAudioData(audioData);
+                } else { throw new Error('No audio data'); }
+            } catch (error) {
+                console.warn("Gemini TTS failed", error);
+                if(currentAudioButton) {
+                    currentAudioButton.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+                    setTimeout(() => {
+                         currentAudioButton.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+                         currentAudioButton.classList.remove('audio-active');
+                    }, 2000);
+                }
+            }
+        };
+
+        // Main Chat Function
+        window.sendMessage = async function() {
+            const text = userInput.value.trim();
+            if (!text && !currentAttachedFile) return;
+
+            addMessage('user', text, null, currentAttachedFile);
+            
+            chatHistory.push({
+                role: 'user',
+                parts: [{ text: text || "[Image Sent]" }]
+            });
+            userInput.value = '';
+            userInput.style.height = 'auto'; 
+            const attachedFileToSend = currentAttachedFile;
+            // Capture before clearing
+            removeAttachedImage();
+            chatArea.scrollTo({ top: chatArea.scrollHeight, behavior: 'smooth' });
+
+            const loadingId = addLoadingBubble();
+            try {
+                let currentModel = model;
+                if (!currentModel) {
+                     genAI = new GoogleGenerativeAI(apiKey);
+                     currentModel = genAI.getGenerativeModel({ model: "gemini-2.5-flash-preview-09-2025" });
+                }
+
+                let systemPrompt = `
+                    You are Tanim AI.
+                    Language: ${currentLang === 'bn' ? 'Bangla' : 'English'}.
+                    CORE RULES: 1. GREETING: NEVER use "Nomoskar".
+                    Start with "Assalamu Alaikum" ONLY IF contextually needed. 2. MATHJAX: Use LaTeX ONLY for math/formulas/chemical reactions.
+                    NO regular text in LaTeX. 3. FORMATTING: Organize answers beautifully using bullet points, bold headings, and paragraphs.
+                    4. CONTEXT: Remember chat history. 5. DETAIL: Provide comprehensive, detailed explanations. 6. TONE: Helpful, polite.
+                `;
+                if (isSearchMode) {
+                    systemPrompt += "\nSEARCH ENABLED: Use Google Search to find REAL-TIME, LIVE data and detailed news. Summarize findings comprehensively.";
+                }
+
+                let historyContext = "";
+                chatHistory.slice(-10).forEach(msg => {
+                    historyContext += `${msg.role === 'user' ? 'User' : 'Model'}: ${msg.parts[0].text}\n`;
+                });
+                let parts = [];
+                const fullTextPrompt = systemPrompt + "\n\nCHAT HISTORY:\n" + historyContext + "\n\nQUERY:\n" + (text || "Analyze this image.");
+                parts.push({ text: fullTextPrompt });
+
+                if (attachedFileToSend) {
+                    const base64Data = attachedFileToSend.split(',')[1];
+                    const mimeType = attachedFileToSend.split(';')[0].split(':')[1];
+                    parts.push({ inlineData: { mimeType: mimeType, data: base64Data } });
+                }
+                
+                let tools = [];
+                if (isSearchMode) {
+                    tools = [{ google_search: {} }];
+                    currentModel = genAI.getGenerativeModel({ model: "gemini-2.5-flash-preview-09-2025", tools: tools });
+                }
+
+                const result = await currentModel.generateContent({ contents: [{ role: "user", parts: parts }] });
+                const response = await result.response;
+                const textResponse = response.text();
+
+                removeLoadingBubble(loadingId);
+                addMessage('ai', textResponse);
+                chatHistory.push({ role: 'model', parts: [{ text: textResponse }] });
+                
+            } catch (error) {
+                console.error(error);
+                removeLoadingBubble(loadingId);
+                addMessage('ai', currentLang === 'bn' ? "দুঃখিত, একটি সমস্যা হয়েছে।" : "Sorry, something went wrong.");
+            }
+        };
+
+        // Initialization
+        window.onload = function() {
+            function runTypewriterLoop() {
+                const text = "Tanim AI";
+                let i = 0;
+                typeWriterEl.textContent = "";
+                function type() {
+                    if (i < text.length) { typeWriterEl.textContent += text.charAt(i);
+                    i++; setTimeout(type, 150); } 
+                    else { setTimeout(erase, 3000); }
+                }
+                function erase() {
+                    if (i > 0) { typeWriterEl.textContent = text.substring(0, i-1);
+                    i--; setTimeout(erase, 100); } 
+                    else { setTimeout(type, 500); }
+                }
+                type();
+            }
+            runTypewriterLoop();
+            const initMsg = 'আসসালামু আলাইকুম, আমি তানিম এআই। আমি আপনাকে কীভাবে সাহায্য করতে পারি?';
+            addMessage('ai', initMsg, 'init-msg');
+            chatHistory.push({ role: 'model', parts: [{ text: initMsg }] });
+            
+            if(apiKey) {
+                genAI = new GoogleGenerativeAI(apiKey);
+                model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-preview-09-2025" });
+            }
+
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition ||
+                window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'bn-BD';
+                recognition.onresult = function(event) {
+                    const transcript = event.results[0][0].transcript;
+                    userInput.value = transcript;
+                    window.autoResize(userInput);
+                    stopMic();
+                };
+                recognition.onerror = function(event) { console.error("Speech error", event.error); stopMic(); };
+                recognition.onend = function() { stopMic(); };
+            } else { micBtn.style.display = 'none'; }
+        };
+
+    </script>
+</body>
+</html>
